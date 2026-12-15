@@ -267,12 +267,12 @@ def check_package(server: McpServer) -> list[Finding]:
     if version:
         detail = f"'{spec}' uses the moving version '{version}'"
     else:
-        detail = f"'{spec}' has no version, so every start may run a different release"
+        detail = f"'{spec}' is not pinned to a version"
     hint = {"npm": "pkg@1.2.3", "pypi": "pkg==1.2.3", "oci": "image@sha256:..."}[ecosystem]
     return [
         Finding(
             rule=UNPINNED_PACKAGE,
-            message=f"{where}: {detail} (pin it, e.g. {hint})",
+            message=f"{where}: {detail} (e.g. {hint})",
             path=server.source.display,
             line=line,
         )

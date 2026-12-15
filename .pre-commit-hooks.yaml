@@ -1,0 +1,7 @@
+- id: mcpfence
+  name: mcpfence
+  description: Static security lint for MCP server and AI coding agent configs.
+  entry: mcpfence scan
+  language: python
+  pass_filenames: false
+  always_run: true

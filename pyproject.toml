@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcpfence"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Static security linter for MCP servers and AI coding agent configs. Finds leaked secrets, unpinned servers, over-broad permissions and hidden instructions without ever running anything."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -105,7 +105,9 @@ def test_cli_config_needs_confirmation_without_tty(tmp_path, monkeypatch, capsys
     config.write_text(json.dumps({"mcpServers": {"fake": {"command": FAKE[0]}}}))
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
     assert main(["inspect", "--config", str(config), "--server", "fake"]) == 2
-    assert "--yes" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "--yes" in err
+    assert "starting" not in err
 
 
 def test_cli_unknown_server_in_config(tmp_path, capsys):

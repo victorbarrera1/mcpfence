@@ -16,12 +16,19 @@ def rule(
     summary: str,
     help: str,
     category: str,
+    fix: str = "",
 ) -> Rule:
     """Create a rule and add it to the registry. Rule ids must be unique."""
     if id in REGISTRY:
         raise ValueError(f"duplicate rule id {id}")
     created = Rule(
-        id=id, name=name, severity=severity, summary=summary, help=help, category=category
+        id=id,
+        name=name,
+        severity=severity,
+        summary=summary,
+        help=help,
+        category=category,
+        fix=fix,
     )
     REGISTRY[id] = created
     return created

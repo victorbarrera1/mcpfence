@@ -21,6 +21,7 @@ HIDDEN_TAGS = rule(
     "language models read them as plain ASCII. This is the 'ASCII smuggling' technique "
     "behind several rules-file backdoors. Delete them; mcpfence shows the decoded text.",
     "prompt-injection",
+    fix="Delete the invisible characters; the message shows what they say.",
 )
 
 BIDI_CONTROL = rule(
@@ -31,6 +32,7 @@ BIDI_CONTROL = rule(
     "Bidi overrides (Trojan Source, CVE-2021-42574) make the text a reviewer sees differ "
     "from the text the model reads. Remove them unless the file really is right-to-left text.",
     "prompt-injection",
+    fix="Remove the bidi control characters.",
 )
 
 ZERO_WIDTH = rule(
@@ -41,6 +43,7 @@ ZERO_WIDTH = rule(
     "Zero-width spaces and joiners are invisible in review and are used to hide or split "
     "words so that filters miss them. Remove them.",
     "prompt-injection",
+    fix="Remove the zero-width characters.",
 )
 
 VARIATION_SMUGGLING = rule(
@@ -51,6 +54,7 @@ VARIATION_SMUGGLING = rule(
     "Runs of variation selectors can encode arbitrary bytes behind a single visible "
     "character or emoji. mcpfence decodes them; delete the run.",
     "prompt-injection",
+    fix="Delete the run of variation selectors.",
 )
 
 HIDDEN_COMMENT = rule(
@@ -61,6 +65,7 @@ HIDDEN_COMMENT = rule(
     "Agents read the raw file, so <!-- comments --> reach the model while staying invisible "
     "on GitHub. Put real guidance in visible text and delete the comment.",
     "prompt-injection",
+    fix="Move real guidance into visible text and delete the comment.",
 )
 
 INJECTION_PHRASE = rule(
@@ -72,6 +77,7 @@ INJECTION_PHRASE = rule(
     "previous instructions or to keep something from the user. Treat the source as "
     "untrusted until you know who wrote it.",
     "prompt-injection",
+    fix="Remove the text and treat its source as untrusted.",
 )
 
 SENSITIVE_FILE = rule(
@@ -83,6 +89,7 @@ SENSITIVE_FILE = rule(
     "along are the core of MCP tool poisoning. No tool needs your private keys in a "
     "parameter.",
     "prompt-injection",
+    fix="Remove the request; no tool needs your credential files.",
 )
 
 TAGS = re.compile("[\U000e0000-\U000e007f]+")

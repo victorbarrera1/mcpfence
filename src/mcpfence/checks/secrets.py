@@ -18,6 +18,7 @@ HARDCODED_SECRET = rule(
     "bearer_token_env_var in Codex). Then rotate the key: anything that was committed "
     "must be treated as leaked.",
     "secrets",
+    fix="Read the value from an environment variable, then rotate the key.",
 )
 
 SECRET_IN_URL = rule(
@@ -28,6 +29,7 @@ SECRET_IN_URL = rule(
     "URLs end up in logs, shell history and proxy caches. Send the credential in an "
     "Authorization header that reads from an environment variable instead.",
     "secrets",
+    fix="Send the credential in a header that reads an environment variable.",
 )
 
 # Formats that are specific enough to report with high confidence.

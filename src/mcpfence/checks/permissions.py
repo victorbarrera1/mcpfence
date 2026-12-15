@@ -18,6 +18,7 @@ AUTO_ENABLE_PROJECT_SERVERS = rule(
     "gets code execution on the machine of everyone who opens the repo with Claude Code. "
     "Remove the setting and approve servers one by one (enabledMcpjsonServers).",
     "permissions",
+    fix="Remove enableAllProjectMcpServers and approve servers one by one.",
 )
 
 BROAD_ALLOW = rule(
@@ -30,6 +31,7 @@ BROAD_ALLOW = rule(
     "or data exfiltration. Allow exact commands such as Bash(npm run test) instead, "
     "and use ask rules for the rest.",
     "permissions",
+    fix="Allow exact commands, like Bash(npm run test), and ask for the rest.",
 )
 
 BYPASS_MODE = rule(
@@ -41,6 +43,7 @@ BYPASS_MODE = rule(
     "command and edit any file with no confirmation. Keep it for throwaway sandboxes and "
     "never commit it to a shared settings file.",
     "permissions",
+    fix="Remove bypassPermissions from shared settings.",
 )
 
 RISKY_HOOK = rule(
@@ -52,6 +55,7 @@ RISKY_HOOK = rule(
     "prompt. Review every hook in a repository before trusting it, and keep network "
     "calls out of them.",
     "execution",
+    fix="Keep downloads and network calls out of hooks.",
 )
 
 MISSING_DENY = rule(
@@ -62,6 +66,7 @@ MISSING_DENY = rule(
     'Add deny rules such as "Read(./.env)", "Read(./.env.*)" and "Read(~/.ssh/**)" so '
     "an injected instruction cannot read credentials even when shell access is broad.",
     "permissions",
+    fix='Add deny rules such as "Read(./.env)" and "Read(~/.ssh/**)".',
 )
 
 CODEX_UNSANDBOXED = rule(
@@ -73,6 +78,7 @@ CODEX_UNSANDBOXED = rule(
     'approval_policy = "never" removes the confirmation step. Together they give the agent '
     'your full user account. Prefer "workspace-write" with "on-request".',
     "permissions",
+    fix='Use sandbox_mode = "workspace-write" with approval_policy = "on-request".',
 )
 
 GEMINI_TRUSTED_SERVER = rule(
@@ -83,6 +89,7 @@ GEMINI_TRUSTED_SERVER = rule(
     '"trust": true bypasses all tool call confirmations for that server. Remove it, or '
     "use includeTools to trust only the read-only tools you need.",
     "permissions",
+    fix='Remove "trust": true, or limit the server with includeTools.',
 )
 
 VSCODE_AUTO_APPROVE = rule(
@@ -93,6 +100,7 @@ VSCODE_AUTO_APPROVE = rule(
     "chat.tools.autoApprove runs terminal commands and MCP tools without confirmation in "
     "every workspace. Turn it off and approve tools per session or per workspace.",
     "permissions",
+    fix="Turn chat.tools.autoApprove off.",
 )
 
 TOOL_RULE = re.compile(r"^\s*([A-Za-z_][\w*-]*)\s*(?:\((.*)\))?\s*$", re.DOTALL)

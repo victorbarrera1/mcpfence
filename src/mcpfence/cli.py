@@ -218,10 +218,12 @@ def run_inspect(args: argparse.Namespace) -> int:
 
     printable = shlex.join(command)
     label = args.name or (args.server if args.server else printable)
-    print(f"mcpfence: starting {printable}", file=sys.stderr)
+    needs_ok = bool(args.config) and not args.yes
+    verb = "server command:" if needs_ok else "starting"
+    print(f"mcpfence: {verb} {printable}", file=sys.stderr)
     if env:
         print(f"mcpfence: with env vars {', '.join(sorted(env))}", file=sys.stderr)
-    if args.config and not args.yes:
+    if needs_ok:
         if not sys.stdin.isatty():
             print(
                 "mcpfence: refusing to start a server from a config without --yes", file=sys.stderr
@@ -231,6 +233,7 @@ def run_inspect(args: argparse.Namespace) -> int:
         if answer not in {"y", "yes"}:
             print("mcpfence: cancelled", file=sys.stderr)
             return 2
+        print(f"mcpfence: starting {printable}", file=sys.stderr)
 
     try:
         result = inspect_server(

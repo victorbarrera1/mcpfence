@@ -231,8 +231,8 @@ def check_text(text: str, ctx: TextContext) -> list[Finding]:
 
     for match in TAGS.finditer(text):
         hidden = decode_tags(match.group(0))
-        detail = f' that decode to: "{_visible(hidden)}"' if hidden.strip() else ""
-        add(HIDDEN_TAGS, match.start(), f"{len(match.group(0))} invisible tag characters{detail}")
+        detail = f' hide: "{_visible(hidden)}"' if hidden.strip() else ""
+        add(HIDDEN_TAGS, match.start(), f"{len(match.group(0))} invisible characters{detail}")
 
     seen_lines: set[tuple[str, int | None]] = set()
     for match in BIDI.finditer(text):

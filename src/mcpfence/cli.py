@@ -2,20 +2,25 @@
 
 mcpfence [scan] [PATH ...]     scan a project (default: current directory)
 mcpfence rules                 list every rule
+mcpfence inspect -- CMD ...    start one MCP server you name and check its tools (opt-in)
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import shlex
 import sys
 from pathlib import Path
 
 from mcpfence import __version__
 from mcpfence.config import ConfigError, find_config, load_config
-from mcpfence.models import Severity
-from mcpfence.report import render_json, render_sarif, render_text, use_color
+from mcpfence.discovery import guess_kind
+from mcpfence.models import Severity, SourceFile
+from mcpfence.parsing import ParseError, extract_servers, load_document
+from mcpfence.report import finding_dict, render_json, render_sarif, render_text, use_color
 from mcpfence.rules import all_rules, rule_url
-from mcpfence.scanner import ScanOptions, scan
+from mcpfence.scanner import ScanOptions, ScanResult, scan
 
 SUBCOMMANDS = {"scan", "rules", "inspect"}
 SEVERITY_CHOICES = [str(s) for s in sorted(Severity, reverse=True)]
@@ -64,6 +69,32 @@ def build_parser() -> argparse.ArgumentParser:
 
     rules_p = sub.add_parser("rules", help="list every rule")
     rules_p.add_argument("--markdown", action="store_true", help="print docs/rules.md")
+
+    insp = sub.add_parser(
+        "inspect",
+        help="start ONE stdio MCP server and check the tool descriptions it serves (opt-in)",
+        description="Starts the command after -- (or one server from a config file, after you "
+        "confirm), asks it for tools/list, stops it and checks every tool description and "
+        "schema for hidden instructions. This runs code: only inspect servers you would run "
+        "anyway, ideally in a sandbox.",
+    )
+    insp.add_argument("server_command", nargs=argparse.REMAINDER, help="-- COMMAND [ARGS ...]")
+    insp.add_argument("--config", type=Path, help="config file that defines the server")
+    insp.add_argument("--server", help="server name inside --config")
+    insp.add_argument("--name", help="label used in the report (default: the command)")
+    lock = insp.add_mutually_exclusive_group()
+    lock.add_argument("--lock", type=Path, metavar="FILE", help="write a tool lock file")
+    lock.add_argument("--check-lock", type=Path, metavar="FILE", help="compare against a lock file")
+    insp.add_argument("--timeout", type=float, default=30, help="seconds per request")
+    insp.add_argument("-f", "--format", choices=["text", "json"], default="text")
+    insp.add_argument(
+        "--fail-on",
+        choices=[*SEVERITY_CHOICES, "never"],
+        default="high",
+        help="exit with 1 when a finding is at least this severe (default: high)",
+    )
+    insp.add_argument("-y", "--yes", action="store_true", help="do not ask before starting")
+    insp.add_argument("--no-color", action="store_true", help="disable colors")
     return parser
 
 
@@ -144,6 +175,114 @@ def run_rules(args: argparse.Namespace) -> int:
     return 0
 
 
+def _server_from_config(path: Path, name: str) -> tuple[list[str], dict[str, str]]:
+    kind = guess_kind(path) or ("mcp", "generic")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"cannot read {path}: {exc}") from exc
+    source = SourceFile(path=path, display=str(path), kind=kind[0], client=kind[1], text=text)
+    try:
+        servers = extract_servers(source, load_document(source))
+    except ParseError as exc:
+        raise ValueError(str(exc)) from exc
+    names = [s.name for s in servers]
+    match = next((s for s in servers if s.name == name), None)
+    if match is None:
+        raise ValueError(
+            f"no server named {name!r} in {path} (found: {', '.join(names) or 'none'})"
+        )
+    if match.is_remote or not match.command:
+        raise ValueError(f"{name!r} is a remote server; inspect only starts local stdio servers")
+    return [match.command, *match.args], match.env
+
+
+def run_inspect(args: argparse.Namespace) -> int:
+    from mcpfence.inspect import InspectError, inspect_server
+
+    command = list(args.server_command)
+    if command and command[0] == "--":
+        command = command[1:]
+    env: dict[str, str] = {}
+    try:
+        if args.config or args.server:
+            if not (args.config and args.server) or command:
+                raise ValueError("use either -- COMMAND ... or both --config and --server")
+            command, env = _server_from_config(args.config, args.server)
+        elif not command:
+            raise ValueError("nothing to inspect: pass -- COMMAND [ARGS ...]")
+    except ValueError as exc:
+        print(f"mcpfence: {exc}", file=sys.stderr)
+        return 2
+
+    printable = shlex.join(command)
+    label = args.name or (args.server if args.server else printable)
+    print(f"mcpfence: starting {printable}", file=sys.stderr)
+    if env:
+        print(f"mcpfence: with env vars {', '.join(sorted(env))}", file=sys.stderr)
+    if args.config and not args.yes:
+        if not sys.stdin.isatty():
+            print(
+                "mcpfence: refusing to start a server from a config without --yes", file=sys.stderr
+            )
+            return 2
+        answer = input("Run this command now? [y/N] ").strip().lower()
+        if answer not in {"y", "yes"}:
+            print("mcpfence: cancelled", file=sys.stderr)
+            return 2
+
+    try:
+        result = inspect_server(
+            command,
+            label,
+            env=env,
+            timeout=args.timeout,
+            write_lock=args.lock,
+            check_lock=args.check_lock,
+        )
+    except InspectError as exc:
+        print(f"mcpfence: {exc}", file=sys.stderr)
+        return 2
+
+    server = " ".join(p for p in (result.server_name, result.server_version) if p) or label
+    if args.format == "json":
+        print(
+            json.dumps(
+                {
+                    "tool": "mcpfence",
+                    "version": __version__,
+                    "server": {
+                        "label": label,
+                        "name": result.server_name,
+                        "version": result.server_version,
+                    },
+                    "tools": [
+                        {"name": t.name, "fingerprint": t.fingerprint()} for t in result.tools
+                    ],
+                    "findings": [finding_dict(f) for f in result.findings],
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+    else:
+        tools = f"{len(result.tools)} tool{'' if len(result.tools) == 1 else 's'}"
+        count = len(result.findings)
+        summary = (
+            f"{count} issue{'' if count == 1 else 's'} in {tools} from {server}"
+            if count
+            else f"no issues found in {tools} from {server}"
+        )
+        color = use_color(sys.stdout) and not args.no_color
+        print(render_text(ScanResult(findings=result.findings), color=color, summary=summary))
+    if args.lock:
+        print(f"mcpfence: wrote lock file {args.lock}", file=sys.stderr)
+    worst = max((f.level for f in result.findings), default=None)
+    if args.fail_on == "never" or worst is None:
+        return 0
+    return 1 if worst >= Severity.parse(args.fail_on) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or (argv[0] not in SUBCOMMANDS and argv[0] not in {"-h", "--help", "--version"}):
@@ -152,4 +291,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "rules":
         return run_rules(args)
+    if args.command == "inspect":
+        return run_inspect(args)
     return run_scan(args)

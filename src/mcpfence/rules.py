@@ -36,7 +36,7 @@ def rule(
 
 def all_rules() -> list[Rule]:
     # Importing the check modules registers their rules.
-    from mcpfence import checks  # noqa: F401
+    from mcpfence import checks, inspect  # noqa: F401
 
     return sorted(REGISTRY.values(), key=lambda r: r.id)
 

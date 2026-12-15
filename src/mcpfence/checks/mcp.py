@@ -24,6 +24,7 @@ UNPINNED_PACKAGE = rule(
     "agent starts. Pin an exact version (pkg@1.4.2, pkg==1.4.2, image@sha256:...) and "
     "update it on purpose.",
     "supply-chain",
+    fix="Pin an exact version (pkg@1.2.3, pkg==1.2.3, image@sha256:...).",
 )
 
 PLAIN_HTTP = rule(
@@ -34,6 +35,7 @@ PLAIN_HTTP = rule(
     "Tool calls, results and any Authorization header travel unencrypted and can be read "
     "or modified on the network. Use https:// (plain http is only fine for localhost).",
     "transport",
+    fix="Use https:// for every server that is not on localhost.",
 )
 
 SHELL_WRAPPER = rule(
@@ -45,6 +47,7 @@ SHELL_WRAPPER = rule(
     "runs whatever the remote host returns at every start. Launch the server binary or "
     "a pinned package directly.",
     "execution",
+    fix="Run the server binary or a pinned package directly, not through a shell.",
 )
 
 DOCKER_ESCAPE = rule(
@@ -56,6 +59,7 @@ DOCKER_ESCAPE = rule(
     "directory let the server escape its container. Mount only the folders it needs, "
     "read-only where possible.",
     "execution",
+    fix="Drop privileged flags and mount only the folders the server needs.",
 )
 
 BROAD_FILESYSTEM = rule(
@@ -67,6 +71,7 @@ BROAD_FILESYSTEM = rule(
     "prompt injection is enough to exfiltrate them. Point the server at the project "
     "directory only.",
     "permissions",
+    fix="Give the filesystem server the project directory only.",
 )
 
 UNVERIFIED_SOURCE = rule(
@@ -77,6 +82,7 @@ UNVERIFIED_SOURCE = rule(
     "Git and URL sources bypass the registry's provenance and can change at any time. "
     "Pin a commit SHA or a released version from a registry.",
     "supply-chain",
+    fix="Install a released version from a registry, or pin a commit SHA.",
 )
 
 NODE_RUNNERS = {"npx", "bunx", "pnpx"}

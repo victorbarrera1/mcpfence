@@ -36,6 +36,7 @@ class Rule:
     summary: str
     help: str
     category: str
+    fix: str = ""
 
 
 @dataclass

@@ -169,8 +169,9 @@ def run_rules(args: argparse.Namespace) -> int:
         print("\n".join(lines))
         return 0
     width = max(len(r.name) for r in rules)
+    id_width = max(len(r.id) for r in rules)
     for r in rules:
-        print(f"{r.id}  {str(r.severity):<8}  {r.name:<{width}}  {r.summary}")
+        print(f"{r.id:<{id_width}}  {str(r.severity):<8}  {r.name:<{width}}  {r.summary}")
     print(f"\nDetails: {rule_url('').rstrip('#')}")
     return 0
 

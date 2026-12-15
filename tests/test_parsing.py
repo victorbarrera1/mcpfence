@@ -56,7 +56,10 @@ def test_claude_style_servers(tmp_path):
 
 
 def test_vscode_servers_with_comments(tmp_path):
-    text = '{\n  // VS Code format\n  "servers": {\n    "fs": {"type": "stdio", "command": "uvx",}\n  },\n}'
+    text = (
+        '{\n  // VS Code format\n  "servers": {\n'
+        '    "fs": {"type": "stdio", "command": "uvx",}\n  },\n}'
+    )
     source = make_source(tmp_path, ".vscode/mcp.json", text)
     (server,) = extract_servers(source, load_document(source))
     assert server.name == "fs" and server.command == "uvx" and server.line == 4

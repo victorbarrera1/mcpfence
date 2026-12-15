@@ -14,9 +14,28 @@ from pathlib import Path, PurePosixPath
 from mcpfence.models import SourceFile
 
 SKIP_DIRS = {
-    ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env", "__pycache__",
-    ".tox", ".nox", ".mypy_cache", ".pytest_cache", ".ruff_cache", "dist", "build",
-    ".next", ".nuxt", "target", "vendor", ".gradle", ".idea", "site-packages",
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    ".tox",
+    ".nox",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "dist",
+    "build",
+    ".next",
+    ".nuxt",
+    "target",
+    "vendor",
+    ".gradle",
+    ".idea",
+    "site-packages",
 }
 
 MAX_FILE_BYTES = 2 * 1024 * 1024

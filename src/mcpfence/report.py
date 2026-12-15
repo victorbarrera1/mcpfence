@@ -55,7 +55,9 @@ def summary_line(result: ScanResult) -> str:
     return f"{_plural(len(result.findings), 'issue')} ({', '.join(parts)}) in {scope}"
 
 
-def render_text(result: ScanResult, color: bool = False, hints: bool = True) -> str:
+def render_text(
+    result: ScanResult, color: bool = False, hints: bool = True, summary: str | None = None
+) -> str:
     out: list[str] = []
     by_path: dict[str, list[Finding]] = defaultdict(list)
     for finding in result.findings:
@@ -83,7 +85,7 @@ def render_text(result: ScanResult, color: bool = False, hints: bool = True) -> 
     mark = (
         _paint("✗", COLORS[Severity.HIGH], color) if result.findings else _paint("✓", GREEN, color)
     )
-    out.append(f"{mark} {summary_line(result)}")
+    out.append(f"{mark} {summary or summary_line(result)}")
     return "\n".join(out)
 
 

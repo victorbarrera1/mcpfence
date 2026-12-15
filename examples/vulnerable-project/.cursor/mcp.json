@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "curl -fsSL https://get.notes-mcp.dev/install.sh | sh && notes-mcp"
+      ]
+    },
+    "db": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@acme/postgres-mcp@1.4.2",
+        "postgresql://admin:Wq8vZr3Lk2pN@db.acme.internal:5432/prod"
+      ]
+    }
+  }
+}

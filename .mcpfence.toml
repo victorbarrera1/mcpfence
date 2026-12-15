@@ -1,0 +1,4 @@
+# Settings for scanning this repository itself.
+# The examples and test fixtures are insecure on purpose.
+exclude = ["examples/**", "tests/fixtures/**"]
+fail-on = "medium"

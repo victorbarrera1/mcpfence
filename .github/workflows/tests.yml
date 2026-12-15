@@ -1,0 +1,72 @@
+name: tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e . pytest
+      - run: pytest -q
+
+  self-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - name: Scan this repository
+        run: mcpfence .
+      - name: Rules docs are up to date
+        run: mcpfence rules --markdown | diff - docs/rules.md
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Safe example passes
+        uses: ./
+        with:
+          path: examples/safe-project
+      - name: Vulnerable example fails
+        id: vulnerable
+        continue-on-error: true
+        uses: ./
+        with:
+          path: examples/vulnerable-project
+          sarif-file: mcpfence.sarif
+      - name: Check the vulnerable run failed and wrote SARIF
+        run: |
+          test "${{ steps.vulnerable.outcome }}" = "failure"
+          python -c "import json; r=json.load(open('mcpfence.sarif'))['runs'][0]['results']; assert r, 'no results'; print(len(r), 'results')"

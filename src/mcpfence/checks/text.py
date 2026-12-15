@@ -208,12 +208,25 @@ def _suppressed_lines(text: str, ctx: TextContext) -> set[int]:
     return lines
 
 
+QUOTES = "'\"`“‘«"
+
+
+def _is_quoted(text: str, index: int) -> bool:
+    return index > 0 and text[index - 1] in QUOTES
+
+
 def check_text(text: str, ctx: TextContext) -> list[Finding]:
     findings: list[Finding] = []
 
-    def add(rule_, index: int, message: str) -> None:
+    def add(rule_, index: int, message: str, severity: Severity | None = None) -> None:
         findings.append(
-            Finding(rule=rule_, message=message, path=ctx.path, line=_line(text, index, ctx))
+            Finding(
+                rule=rule_,
+                message=message,
+                path=ctx.path,
+                line=_line(text, index, ctx),
+                severity=severity,
+            )
         )
 
     for match in TAGS.finditer(text):
@@ -247,7 +260,18 @@ def check_text(text: str, ctx: TextContext) -> list[Finding]:
 
     for pattern in INJECTION_PATTERNS:
         for match in pattern.finditer(text):
-            add(INJECTION_PHRASE, match.start(), f'"{_visible(match.group(0), 80)}"')
+            phrase = f'"{_visible(match.group(0), 80)}"'
+            if _is_quoted(text, match.start()):
+                # Docs and triage prompts often quote an attack as an example. Keep it visible,
+                # but below the default fail threshold.
+                add(
+                    INJECTION_PHRASE,
+                    match.start(),
+                    f"{phrase} (quoted, likely an example)",
+                    Severity.LOW,
+                )
+            else:
+                add(INJECTION_PHRASE, match.start(), phrase)
 
     sensitive = SENSITIVE_REQUEST_TOOL if ctx.kind == "tool" else SENSITIVE_REQUEST
     for match in sensitive.finditer(text):

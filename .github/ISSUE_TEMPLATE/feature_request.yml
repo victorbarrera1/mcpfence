@@ -1,0 +1,20 @@
+name: Feature or new rule
+description: Suggest a check, a client format or an output
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What risk or need is this about?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example config or text
+      render: text
+  - type: textarea
+    id: source
+    attributes:
+      label: References
+      description: Advisories, write-ups or client docs that describe the risk or format.

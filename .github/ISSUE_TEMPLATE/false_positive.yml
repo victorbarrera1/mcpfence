@@ -1,0 +1,32 @@
+name: False positive or false negative
+description: A finding that should not be there, or a risky config that was missed
+labels: [rule-accuracy]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - False positive (flagged, but safe)
+        - False negative (risky, but not flagged)
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      placeholder: MCF002
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal config or text
+      description: Remove every real secret first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is safe (or risky)
+    validations:
+      required: true
